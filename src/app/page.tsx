@@ -1,15 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { io } from "socket.io-client";
 import { Cormorant_Garamond } from "next/font/google";
+import { socket } from "@/lib/socket";
 
 const cormorant = Cormorant_Garamond({
   subsets: ["latin"],
   weight: ["400", "500", "600"]
 });
-
-const socket = io("http://localhost:4000");
 
 type Message = {
   id?: string;
@@ -49,6 +47,10 @@ export default function GuestChat() {
   };
 
   useEffect(() => {
+    if (!socket.connected) {
+      socket.connect();
+    }
+
     socket.on("chatHistory", (history: Message[]) => {
       setMessages(history);
 
@@ -75,10 +77,15 @@ export default function GuestChat() {
     });
 
     return () => {
+      if (typingTimeoutRef.current) {
+        clearTimeout(typingTimeoutRef.current);
+      }
+
       socket.off("chatHistory");
       socket.off("receiveMessage");
       socket.off("userTyping");
       socket.off("userStopTyping");
+      socket.disconnect();
     };
   }, []);
 
